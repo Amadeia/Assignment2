@@ -1,0 +1,56 @@
+---
+title: "HRP 203 -  Assignment 2"
+author: "Amadeia Rector"
+output: html_document
+date: "2026-04-23"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse)
+library(gtsummary)
+library(ggplot2)
+library(scales)
+data = read_csv("raw-data/cohort.csv")
+```
+
+## Table 1
+
+```{r data_summary}
+data %>%
+  tbl_summary(include = c(age, female, cardiac, smoke, cost),
+              label = list(age ~ "Age", female ~ "Female", cardiac ~ "Heart attack", smoke~ "History of smoking", cost ~ "Cost")) 
+  
+```
+## Figure
+
+```{r figure_smoke_cardiac}
+# summarize the data before plotting, group by smoking and sex
+df_summary = data %>%
+  group_by(female, smoke) %>%
+  summarize(percent_condition = mean(cardiac == 1, na.rm = TRUE), .groups = "drop") %>%
+  mutate(
+    smoke = recode(smoke, `0` = "Non-smoker", `1` = "Smoker"),
+    female = recode(female, `0` = "Male", `1` = "Female")
+  )
+
+# plot data to show percentage of heart attacks by smoking history
+ggplot(df_summary, aes(x = smoke, y = percent_condition)) +
+  geom_col() +
+  facet_wrap(~ female) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    x = "Smoking history",
+    y = "Prevalence of heart attacks"
+  )
+```
+
+## Analysis
+
+```{r analysis}
+#Fit a model of heart attack
+model = glm(cardiac~age+smoke, data = data, family = "binomial")
+summary(model)
+```
+
+
